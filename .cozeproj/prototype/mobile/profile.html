@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors" style="display: none;">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface flex-1 text-center">我的</h1>
+    <button id="btn-settings" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 用户信息区 -->
+    <section class="px-4 pt-4 pb-6">
+      <div class="bg-surface rounded-2xl shadow-card p-5">
+        <!-- 头像和用户名 -->
+        <div class="flex items-center gap-4">
+          <div id="user-avatar" class="w-16 h-16 bg-primary/15 rounded-full flex items-center justify-center flex-shrink-0">
+            <span class="text-2xl font-bold text-primary">初</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-lg font-semibold text-on-surface">小初</h2>
+            <p class="text-sm text-on-surface-variant mt-0.5">把心里的话，轻轻放下</p>
+          </div>
+          <button id="btn-edit-profile" class="w-9 h-9 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
+        </div>
+        
+        <!-- 释怀之路进度 -->
+        <div class="mt-5 pt-4 border-t border-outline-variant/10">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-on-surface">我的释怀之路</span>
+            <span class="text-xs text-on-surface-variant">已释怀 3 封信</span>
+          </div>
+          <div class="h-2 bg-surface-container rounded-full overflow-hidden">
+            <div class="h-full bg-primary rounded-full" style="width: 60%;"></div>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-2">继续加油，每一步都是向前</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 统计卡片组 -->
+    <section class="px-4 pb-6">
+      <div class="grid grid-cols-3 gap-3">
+        <!-- 已写信件数 -->
+        <div class="bg-surface rounded-xl shadow-card p-4 text-center">
+          <div class="w-10 h-10 bg-primary-container rounded-full flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="mail" class="w-5 h-5 text-primary"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">8</p>
+          <p class="text-xs text-on-surface-variant mt-1">已写信件</p>
+        </div>
+        <!-- 释怀完成数 -->
+        <div class="bg-surface rounded-xl shadow-card p-4 text-center">
+          <div class="w-10 h-10 bg-secondary-container rounded-full flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="heart" class="w-5 h-5 text-secondary"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">3</p>
+          <p class="text-xs text-on-surface-variant mt-1">释怀完成</p>
+        </div>
+        <!-- 使用天数 -->
+        <div class="bg-surface rounded-xl shadow-card p-4 text-center">
+          <div class="w-10 h-10 bg-surface-container-high rounded-full flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="calendar" class="w-5 h-5 text-on-surface-variant"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">28</p>
+          <p class="text-xs text-on-surface-variant mt-1">使用天数</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 订阅提示卡片（未订阅状态） -->
+    <section class="px-4 pb-6">
+      <div id="subscription-card" class="bg-gradient-to-r from-primary to-primary/80 rounded-2xl shadow-card p-5 text-on-primary">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-base font-semibold">解锁完整功能</h3>
+            <p class="text-sm opacity-90 mt-1">无限视角切换、释怀引导，帮你真正放下</p>
+          </div>
+        </div>
+        <button id="btn-subscribe" class="w-full bg-white text-primary py-3 rounded-xl text-sm font-semibold mt-4 hover:bg-white/90 active:scale-[0.98] transition-all">
+          立即订阅 · 29元/月
+        </button>
+      </div>
+    </section>
+
+    <!-- 功能入口列表 -->
+    <section class="px-4 pb-6">
+      <div class="bg-surface rounded-2xl shadow-card overflow-hidden">
+        <!-- 我的订阅 -->
+        <div id="menu-subscription" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer border-b border-outline-variant/10">
+          <div class="w-9 h-9 bg-primary-container rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="crown" class="w-4.5 h-4.5 text-primary"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">我的订阅</p>
+          </div>
+          <span class="text-xs text-on-surface-variant mr-2">未订阅</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+        
+        <!-- 视角切换记录 -->
+        <div id="menu-perspective" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer border-b border-outline-variant/10">
+          <div class="w-9 h-9 bg-secondary-container rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="eye" class="w-4.5 h-4.5 text-secondary"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">视角切换记录</p>
+          </div>
+          <span class="text-xs text-on-surface-variant mr-2">5 次</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+        
+        <!-- 信件导出 -->
+        <div id="menu-export" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer border-b border-outline-variant/10">
+          <div class="w-9 h-9 bg-surface-container-high rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="download" class="w-4.5 h-4.5 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">信件导出</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+        
+        <!-- 隐私设置 -->
+        <div id="menu-privacy" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer border-b border-outline-variant/10">
+          <div class="w-9 h-9 bg-surface-container-high rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="lock" class="w-4.5 h-4.5 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">隐私设置</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+        
+        <!-- 关于我们 -->
+        <div id="menu-about" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer border-b border-outline-variant/10">
+          <div class="w-9 h-9 bg-surface-container-high rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="info" class="w-4.5 h-4.5 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">关于我们</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+        
+        <!-- 帮助与反馈 -->
+        <div id="menu-help" class="flex items-center px-4 py-3.5 hover:bg-surface-container active:bg-surface-container-high transition-colors cursor-pointer">
+          <div class="w-9 h-9 bg-surface-container-high rounded-lg flex items-center justify-center flex-shrink-0">
+            <i data-lucide="message-circle" class="w-4.5 h-4.5 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 min-w-0 ml-3">
+            <p class="text-sm font-medium text-on-surface">帮助与反馈</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 版本信息 -->
+    <section class="px-4 pb-8 pt-2">
+      <p class="text-center text-xs text-on-surface-variant/60">还未寄出的信 v1.0.0</p>
+    </section>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 底部 TabBar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface flex justify-around items-center h-14 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant/10">
+    <a href="home.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">首页</span>
+    </a>
+    <a href="mailbox.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="mailbox">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">信箱</span>
+    </a>
+    <a href="wall.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="wall">
+      <i data-lucide="globe" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">公开墙</span>
+    </a>
+    <a href="profile.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-primary" data-tab="profile" aria-current="page">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">我的</span>
+    </a>
+  </nav>
+
+  <script>
+    lucide.createIcons();
+
+    // 导航辅助函数
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+
+    $(function() {
+      // TabBar 导航
+      $('.tab-item').on('click', function(e) {
+        e.preventDefault();
+        const href = $(this).attr('href');
+        if (href && href !== '#') {
+          navReset(href);
+        }
+      });
+
+      // 编辑个人资料按钮
+      // 点击后应实现：
+      // 1. 跳转到个人资料编辑页面
+      // 2. 支持修改头像、用户名、个性签名
+      // 3. 保存后返回并刷新信息
+      $('#btn-edit-profile').on('click', function() {
+        console.log('打开个人资料编辑');
+      });
+
+      // 设置按钮
+      // 点击后应实现：
+      // 1. 跳转到系统设置页面
+      // 2. 包含通知设置、字体大小、深色模式等选项
+      $('#btn-settings').on('click', function() {
+        console.log('打开系统设置');
+      });
+
+      // 订阅按钮
+      // 点击后应实现：
+      // 1. 弹出订阅方案选择弹窗（月度29元/年度198元）
+      // 2. 调起微信支付
+      // 3. 支付成功后更新订阅状态
+      // 4. 刷新页面显示已订阅状态
+      $('#btn-subscribe').on('click', function() {
+        console.log('打开订阅方案');
+      });
+
+      // 我的订阅入口
+      // 点击后应实现：
+      // 1. 跳转到订阅管理页面
+      // 2. 显示当前订阅状态、到期时间
+      // 3. 提供续费、取消订阅等操作
+      $('#menu-subscription').on('click', function() {
+        console.log('打开我的订阅');
+      });
+
+      // 视角切换记录入口
+      $('#menu-perspective').on('click', function() {
+        navPush('perspective.html');
+      });
+
+      // 信件导出入口
+      // 点击后应实现：
+      // 1. 弹出导出选项弹窗（PDF/TXT/邮件发送）
+      // 2. 选择后调用导出接口
+      // 3. 显示导出进度和结果
+      $('#menu-export').on('click', function() {
+        console.log('打开信件导出');
+      });
+
+      // 隐私设置入口
+      // 点击后应实现：
+      // 1. 跳转到隐私设置页面
+      // 2. 包含密码设置、指纹解锁、信件加密等选项
+      $('#menu-privacy').on('click', function() {
+        console.log('打开隐私设置');
+      });
+
+      // 关于我们入口
+      // 点击后应实现：
+      // 1. 跳转到关于页面
+      // 2. 显示产品介绍、团队信息、用户协议、隐私政策
+      $('#menu-about').on('click', function() {
+        console.log('打开关于我们');
+      });
+
+      // 帮助与反馈入口
+      // 点击后应实现：
+      // 1. 跳转到帮助与反馈页面
+      // 2. 包含常见问题、使用指南、意见反馈入口
+      $('#menu-help').on('click', function() {
+        console.log('打开帮助与反馈');
+      });
+    });
+  </script>
+</body>
+
+</html>

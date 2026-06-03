@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header（二级页面：有返回按钮，无TabBar） -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface">写一封信</h1>
+    <button id="btn-save" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="save" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+    <!-- @main-content:start -->
+    
+    <!-- 收信人选择区 -->
+    <section class="px-4 pt-4 pb-3">
+      <p class="text-sm font-medium text-on-surface-variant mb-3">这封信写给</p>
+      <div class="flex flex-wrap gap-2" id="recipient-tags">
+        <!-- 收信人标签-前任 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="ex">
+          前任
+        </button>
+        <!-- 收信人标签-父母 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="parent">
+          父母
+        </button>
+        <!-- 收信人标签-自己 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="self">
+          自己
+        </button>
+        <!-- 收信人标签-故人 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="old-friend">
+          故人
+        </button>
+        <!-- 收信人标签-宠物 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="pet">
+          宠物
+        </button>
+        <!-- 收信人标签-伤害者 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="harmful">
+          伤害者
+        </button>
+        <!-- 收信人标签-逝者 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="departed">
+          逝者
+        </button>
+        <!-- 收信人标签-自定义 -->
+        <button class="recipient-tag px-4 py-2 rounded-full text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-recipient="custom">
+          自定义
+        </button>
+      </div>
+      <!-- 自定义输入框（选择自定义时显示） -->
+      <div id="custom-recipient-input" class="mt-3 hidden">
+        <input id="input-custom-recipient" type="text" placeholder="请输入收信人称呼" 
+               class="w-full bg-surface-container border-none rounded-xl px-4 py-3 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"/>
+      </div>
+    </section>
+
+    <!-- 快捷情绪标签区 -->
+    <section class="px-4 py-3">
+      <p class="text-sm font-medium text-on-surface-variant mb-3">此刻的心情</p>
+      <div class="flex flex-wrap gap-2" id="emotion-tags">
+        <!-- 情绪标签-感激 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="感激">
+          感激
+        </button>
+        <!-- 情绪标签-遗憾 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="遗憾">
+          遗憾
+        </button>
+        <!-- 情绪标签-愤怒 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="愤怒">
+          愤怒
+        </button>
+        <!-- 情绪标签-思念 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="思念">
+          思念
+        </button>
+        <!-- 情绪标签-歉意 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="歉意">
+          歉意
+        </button>
+        <!-- 情绪标签-释怀 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="释怀">
+          释怀
+        </button>
+        <!-- 情绪标签-祝福 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="祝福">
+          祝福
+        </button>
+        <!-- 情绪标签-不舍 -->
+        <button class="emotion-tag px-3 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" data-emotion="不舍">
+          不舍
+        </button>
+      </div>
+    </section>
+
+    <!-- 信件内容区 -->
+    <section class="px-4 py-3 flex-1">
+      <div class="bg-surface rounded-2xl shadow-card p-4 min-h-[240px]">
+        <textarea id="letter-content" 
+                  class="w-full bg-transparent border-none text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none resize-none min-h-[180px] leading-relaxed"
+                  placeholder="写出你想说的话...&#10;&#10;这是一封不会寄出的信，你可以尽情倾诉。&#10;写下来，本身就是一种释怀。"></textarea>
+        <!-- 字数统计 -->
+        <div class="flex justify-end mt-2 pt-2 border-t border-outline-variant/10">
+          <span class="text-xs text-on-surface-variant">
+            <span id="char-count">0</span> / 2000 字
+          </span>
+        </div>
+      </div>
+      
+      <!-- 图片上传区域 -->
+      <div class="mt-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-sm font-medium text-on-surface-variant">添加图片</p>
+          <p class="text-xs text-on-surface-variant/60">最多3张</p>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-2" id="image-preview-area">
+          <!-- 添加图片按钮 -->
+          <button id="btn-add-image" class="w-20 h-20 flex-shrink-0 bg-surface-container rounded-xl border-2 border-dashed border-outline-variant/30 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-high transition-colors">
+            <i data-lucide="image-plus" class="w-6 h-6 text-on-surface-variant"></i>
+            <span class="text-xs text-on-surface-variant">添加</span>
+          </button>
+          <!-- 图片预览占位（动态生成） -->
+        </div>
+      </div>
+      
+      <!-- 隐私安全提示 -->
+      <div class="flex items-center gap-2 mt-3 p-3 bg-surface-container/50 rounded-xl">
+        <i data-lucide="shield-check" class="w-4 h-4 text-success flex-shrink-0"></i>
+        <p class="text-xs text-on-surface-variant">你的信件采用 AES-256 加密存储，保障数据安全</p>
+      </div>
+    </section>
+
+    <!-- AI优化文字功能区 -->
+    <section class="px-4 py-3">
+      <div class="bg-gradient-to-r from-primary-container/50 to-secondary-container/50 rounded-2xl p-4">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-on-primary"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">AI帮你润色</p>
+            <p class="text-xs text-on-surface-variant">让信件更动人</p>
+          </div>
+        </div>
+        
+        <!-- AI风格选择 -->
+        <div class="mb-3">
+          <p class="text-xs text-on-surface-variant mb-2">选择信件风格</p>
+          <div class="flex flex-wrap gap-1.5" id="ai-style-tags">
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="婉约">
+              婉约
+            </button>
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="激昂">
+              激昂
+            </button>
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="温暖">
+              温暖
+            </button>
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="感激">
+              感激
+            </button>
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="释然">
+              释然
+            </button>
+            <button class="ai-style-tag px-3 py-1 rounded-full text-xs font-medium bg-surface text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors" data-style="深沉">
+              深沉
+            </button>
+          </div>
+        </div>
+        
+        <!-- AI优化按钮 -->
+        <button id="btn-ai-optimize" class="w-full bg-primary text-on-primary py-3 rounded-xl text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          AI优化文字
+        </button>
+        <p class="text-xs text-on-surface-variant/60 text-center mt-2">AI会识别你的情绪，优化表达逻辑和修辞</p>
+      </div>
+    </section>
+
+    <!-- 视角切换入口（付费功能） -->
+    <section class="px-4 py-3">
+      <button id="btn-perspective" class="w-full bg-surface-container rounded-xl px-4 py-3 flex items-center justify-between hover:bg-surface-container-high transition-colors">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-primary-container rounded-full flex items-center justify-center">
+            <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
+          </div>
+          <div class="text-left">
+            <p class="text-sm font-medium text-on-surface">视角切换</p>
+            <p class="text-xs text-on-surface-variant">看看TA可能的感受</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-primary font-medium">9.9元</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </div>
+      </button>
+    </section>
+
+    <!-- 信件仪式区 -->
+    <section class="px-4 py-4 pb-8">
+      <div class="flex gap-3">
+        <!-- 折好封存按钮 -->
+        <button id="btn-seal" class="flex-1 bg-surface rounded-xl py-4 flex flex-col items-center gap-2 shadow-card hover:shadow-float transition-all active:scale-[0.98]">
+          <div class="w-12 h-12 bg-secondary-container rounded-full flex items-center justify-center">
+            <i data-lucide="archive" class="w-6 h-6 text-secondary"></i>
+          </div>
+          <span class="text-sm font-medium text-on-surface">折好封存</span>
+          <span class="text-xs text-on-surface-variant">保存为私密信件</span>
+        </button>
+        <!-- 匿名分享按钮 -->
+        <button id="btn-share" class="flex-1 bg-surface rounded-xl py-4 flex flex-col items-center gap-2 shadow-card hover:shadow-float transition-all active:scale-[0.98]">
+          <div class="w-12 h-12 bg-primary-container rounded-full flex items-center justify-center">
+            <i data-lucide="globe" class="w-6 h-6 text-primary"></i>
+          </div>
+          <span class="text-sm font-medium text-on-surface">匿名分享</span>
+          <span class="text-xs text-on-surface-variant">分享到公开墙</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 付费提示弹窗 -->
+  <div id="pay-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-end justify-center">
+    <div class="bg-surface rounded-t-2xl w-full max-h-[70vh] overflow-y-auto p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-on-surface">视角切换</h3>
+        <button id="btn-close-modal" class="w-8 h-8 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="text-center py-6">
+        <div class="w-20 h-20 bg-primary-container rounded-full flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="eye" class="w-10 h-10 text-primary"></i>
+        </div>
+        <p class="text-base text-on-surface mb-2">换一双眼睛看</p>
+        <p class="text-sm text-on-surface-variant mb-6">AI帮你推演对方可能的感受，<br/>帮你看到自己看不到的视角</p>
+        <div class="bg-surface-container rounded-xl p-4 mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-on-surface">单次使用</span>
+            <span class="text-lg font-semibold text-primary">¥9.9</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-on-surface">月度订阅</span>
+            <span class="text-lg font-semibold text-primary">¥29<span class="text-xs text-on-surface-variant font-normal">/月</span></span>
+          </div>
+        </div>
+        <button id="btn-pay" class="w-full bg-primary text-on-primary py-3.5 rounded-xl text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all">
+          立即解锁
+        </button>
+        <p class="text-xs text-on-surface-variant mt-3">新用户首次体验仅需 ¥1</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 导航辅助函数
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+
+    $(function() {
+      lucide.createIcons();
+
+      // 返回按钮
+      $('#nav-back').on('click', function() {
+        navBack();
+      });
+
+      // 保存按钮 - 点击后应实现保存草稿功能：
+      // 1. 将当前信件内容保存到本地存储
+      // 2. 显示保存成功提示（Toast）
+      // 3. 更新保存时间戳
+      $('#btn-save').on('click', function() {
+        console.log('保存信件草稿');
+        // 实现保存逻辑：将信件内容存储到本地
+      });
+
+      // 收信人标签选择
+      var selectedRecipient = null;
+      $('#recipient-tags').on('click', '.recipient-tag', function() {
+        var $tag = $(this);
+        var recipient = $tag.data('recipient');
+        
+        // 移除其他选中状态
+        $('.recipient-tag').removeClass('bg-primary text-on-primary').addClass('bg-surface-container text-on-surface-variant');
+        
+        // 添加当前选中状态
+        $tag.removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary text-on-primary');
+        
+        selectedRecipient = recipient;
+        
+        // 显示/隐藏自定义输入框
+        if (recipient === 'custom') {
+          $('#custom-recipient-input').removeClass('hidden');
+          $('#input-custom-recipient').focus();
+        } else {
+          $('#custom-recipient-input').addClass('hidden');
+        }
+      });
+
+      // 情绪标签选择（多选）
+      var selectedEmotions = [];
+      $('#emotion-tags').on('click', '.emotion-tag', function() {
+        var $tag = $(this);
+        var emotion = $tag.data('emotion');
+        
+        // 切换选中状态
+        if ($tag.hasClass('bg-primary')) {
+          $tag.removeClass('bg-primary text-on-primary').addClass('bg-surface-container text-on-surface-variant');
+          selectedEmotions = selectedEmotions.filter(function(e) { return e !== emotion; });
+        } else {
+          $tag.removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary text-on-primary');
+          selectedEmotions.push(emotion);
+          
+          // 将情绪标签添加到信件开头
+          var currentContent = $('#letter-content').val();
+          if (currentContent === '') {
+            $('#letter-content').val('【' + emotion + '】\n');
+          } else if (!currentContent.startsWith('【')) {
+            $('#letter-content').val('【' + emotion + '】\n' + currentContent);
+          }
+          updateCharCount();
+        }
+      });
+
+      // 字数统计
+      function updateCharCount() {
+        var content = $('#letter-content').val();
+        var count = content.length;
+        $('#char-count').text(count);
+        
+        // 超过2000字时变红
+        if (count > 2000) {
+          $('#char-count').addClass('text-error');
+        } else {
+          $('#char-count').removeClass('text-error');
+        }
+      }
+
+      $('#letter-content').on('input', function() {
+        updateCharCount();
+      });
+
+      // 视角切换按钮（付费功能）
+      $('#btn-perspective').on('click', function() {
+        $('#pay-modal').removeClass('hidden').addClass('flex');
+      });
+
+      // 关闭付费弹窗
+      $('#btn-close-modal').on('click', function() {
+        $('#pay-modal').addClass('hidden').removeClass('flex');
+      });
+
+      // 点击弹窗背景关闭
+      $('#pay-modal').on('click', function(e) {
+        if (e.target === this) {
+          $(this).addClass('hidden').removeClass('flex');
+        }
+      });
+
+      // 立即解锁按钮 - 点击后应实现支付流程：
+      // 1. 调起微信支付
+      // 2. 支付成功后跳转到 perspective.html 页面
+      // 3. 传递当前信件内容用于AI分析
+      $('#btn-pay').on('click', function() {
+        console.log('唤起支付流程');
+        // 演示：直接跳转到视角切换页面
+        navPush('perspective.html?letter_id=demo');
+      });
+
+      // 折好封存按钮 - 点击后应实现保存和仪式动画：
+      // 1. 保存信件到私密信箱
+      // 2. 播放"折信封存"动画效果
+      // 3. 显示"信已封存，你的心事已安放"提示
+      // 4. 跳转到信箱页面
+      $('#btn-seal').on('click', function() {
+        console.log('折好封存信件');
+        // 演示：跳转到信箱页面
+        navReset('mailbox.html');
+      });
+
+      // 匿名分享按钮 - 点击后应实现匿名发布流程：
+      // 1. 显示确认弹窗"确定匿名分享到公开墙吗？"
+      // 2. 用户确认后，将信件发布到公开墙
+      // 3. 脱敏处理（移除可能暴露身份的信息）
+      // 4. 跳转到公开墙页面
+      $('#btn-share').on('click', function() {
+        console.log('匿名分享到公开墙');
+        // 演示：跳转到公开墙页面
+        navReset('wall.html');
+      });
+    });
+  </script>
+</body>
+
+</html>

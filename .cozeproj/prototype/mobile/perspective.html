@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    /* AI回复区域特殊样式 */
+    .ai-response-area {
+      background: linear-gradient(135deg, #F5E0D4 0%, #FFF8EA 50%, #E8EDD8 100%);
+      border: 1px solid rgba(184, 100, 58, 0.15);
+    }
+    /* 打字机效果光标 */
+    .typing-cursor::after {
+      content: '|';
+      animation: blink 1s infinite;
+      color: var(--color-primary);
+    }
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header（二级页，有返回按钮） -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface flex-1 text-center">换一双眼睛看</h1>
+    <div class="w-10 h-10"></div>
+  </header>
+
+  <main class="overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+    <!-- @main-content:start -->
+    
+    <!-- 功能说明区 -->
+    <div class="px-4 pt-4 pb-2">
+      <div class="bg-surface rounded-xl shadow-card p-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 bg-primary-container rounded-full flex items-center justify-center flex-shrink-0">
+            <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-sm text-on-surface leading-relaxed">AI会基于你的信，推演对方可能的感受</p>
+            <p class="text-xs text-on-surface-variant mt-2 leading-relaxed">这是AI推演，不代表对方真实想法</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 视角选择卡片 -->
+    <div class="px-4 py-3">
+      <h2 class="text-sm font-semibold text-on-surface mb-3">选择一个视角</h2>
+      <div id="perspective-options" class="space-y-3">
+        
+        <!-- 视角卡片1：对方视角 -->
+        <div class="perspective-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-all active:scale-[0.98]" data-perspective="other" id="card-other">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="heart" class="w-6 h-6 text-primary"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-base font-semibold text-on-surface">对方视角</p>
+              <p class="text-xs text-on-surface-variant mt-0.5">他/她可能也在想什么</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant/50"></i>
+          </div>
+        </div>
+        
+        <!-- 视角卡片2：旁观者视角 -->
+        <div class="perspective-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-all active:scale-[0.98]" data-perspective="observer" id="card-observer">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-secondary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="users" class="w-6 h-6 text-secondary"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-base font-semibold text-on-surface">旁观者视角</p>
+              <p class="text-xs text-on-surface-variant mt-0.5">一个冷静的朋友会怎么看你俩</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant/50"></i>
+          </div>
+        </div>
+        
+        <!-- 视角卡片3：未来视角 -->
+        <div class="perspective-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-all active:scale-[0.98]" data-perspective="future" id="card-future">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-warning/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="clock" class="w-6 h-6 text-warning"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-base font-semibold text-on-surface">未来视角</p>
+              <p class="text-xs text-on-surface-variant mt-0.5">5年后的你会怎么评价今天</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant/50"></i>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+
+    <!-- 信件摘要区 -->
+    <div class="px-4 py-3">
+      <div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/10">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="mail" class="w-4 h-4 text-primary"></i>
+          <h3 class="text-sm font-semibold text-on-surface">当前信件</h3>
+        </div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">写给前任的一封未寄出的信：分手已经三个月了，有些话一直想说却没能说出口。关于那个冬天的误会，我一直没有机会解释清楚...</p>
+        <p class="text-xs text-on-surface-variant/60 mt-2">写于 2024年3月15日</p>
+      </div>
+    </div>
+
+    <!-- AI推演结果区（默认隐藏，选择视角后显示） -->
+    <div id="ai-result-section" class="px-4 py-3 hidden">
+      <div class="ai-response-area rounded-2xl p-5 shadow-card">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
+          </div>
+          <h3 class="text-sm font-semibold text-primary" id="result-title">AI 推演</h3>
+        </div>
+        
+        <!-- AI回复内容区域 -->
+        <div id="ai-content" class="text-sm text-on-surface leading-relaxed space-y-3">
+          <!-- 对方视角内容（默认显示） -->
+          <div id="content-other" class="ai-perspective-content">
+            <p class="typing-text">也许，在那个冬天，TA同样在等你开口。</p>
+            <p class="typing-text mt-3">分手后的每一个夜晚，TA或许也曾翻开你们的聊天记录，看着那句"我们聊聊吧"发呆，却始终没能按下发送。</p>
+            <p class="typing-text mt-3">误会这件事，从来都不是一个人的错。TA可能也带着同样的遗憾，只是你们都选择了沉默作为结局。</p>
+            <p class="typing-text mt-3 text-on-surface-variant text-xs italic">——AI基于你的信推演，这只是一面镜子，不是真相。</p>
+          </div>
+          
+          <!-- 旁观者视角内容 -->
+          <div id="content-observer" class="ai-perspective-content hidden">
+            <p class="typing-text">作为一个旁观的朋友，我看到的是两个骄傲又脆弱的人，在等着对方先低头。</p>
+            <p class="typing-text mt-3">那个冬天的误会，其实并不复杂。复杂的是你们都太在乎，所以反而都不敢说破。一个怕被误解，一个怕被拒绝，于是都选择了沉默。</p>
+            <p class="typing-text mt-3">感情里最遗憾的，不是分开了，而是分开时还带着未曾说出口的话。这封信，是你给自己的交代。</p>
+            <p class="typing-text mt-3 text-on-surface-variant text-xs italic">——冷静的朋友视角，仅供你参考。</p>
+          </div>
+          
+          <!-- 未来视角内容 -->
+          <div id="content-future" class="ai-perspective-content hidden">
+            <p class="typing-text">五年后的你，已经不记得那个冬天具体发生了什么。</p>
+            <p class="typing-text mt-3">你记得的是：那段感情教会了你——爱不是靠猜测维系，而是靠表达。那个没说出口的解释，成了你后来所有关系的警钟。</p>
+            <p class="typing-text mt-3">五年后的你会说：谢谢你当年的勇敢，写下这封信。它让你明白，有些话不一定要对方听到，但一定要让自己说出来。</p>
+            <p class="typing-text mt-3 text-on-surface-variant text-xs italic">——来自2029年的你。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作区 -->
+    <div class="px-4 py-6 space-y-3">
+      <!-- 换一个视角按钮（选择视角后显示） -->
+      <button id="btn-change-perspective" class="w-full bg-surface-container text-on-surface-variant border-none py-3.5 rounded-xl text-base font-semibold hover:bg-surface-container-high active:scale-[0.98] transition-all hidden inline-flex items-center justify-center gap-2">
+        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+        换一个视角
+      </button>
+      
+      <!-- 开始释怀之旅按钮 -->
+      <button id="btn-healing" class="w-full bg-primary text-on-primary py-3.5 rounded-xl text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        开始释怀之旅
+      </button>
+      
+      <!-- 付费提示 -->
+      <div id="premium-hint" class="text-center py-2">
+        <p class="text-xs text-on-surface-variant">视角切换为付费功能 <span class="text-primary font-semibold">9.9元/次</span> 或订阅解锁</p>
+      </div>
+    </div>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 导航辅助函数 -->
+  <script>
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+  </script>
+
+  <!-- 交互逻辑 -->
+  <script>
+    $(function() {
+      // 返回按钮
+      $('#nav-back').on('click', function() {
+        navBack();
+      });
+      
+      // 视角选择交互
+      var currentPerspective = null;
+      
+      $('.perspective-card').on('click', function() {
+        var perspective = $(this).data('perspective');
+        
+        // 如果点击的是当前选中的视角，不做处理
+        if (currentPerspective === perspective) return;
+        
+        currentPerspective = perspective;
+        
+        // 更新卡片选中状态
+        $('.perspective-card').removeClass('ring-2 ring-primary bg-primary-container/30');
+        $(this).addClass('ring-2 ring-primary bg-primary-container/30');
+        
+        // 显示AI结果区域
+        $('#ai-result-section').removeClass('hidden');
+        
+        // 显示换视角按钮
+        $('#btn-change-perspective').removeClass('hidden');
+        
+        // 隐藏付费提示（模拟已付费）
+        $('#premium-hint').addClass('hidden');
+        
+        // 更新标题
+        var titles = {
+          'other': '对方可能的感受',
+          'observer': '旁观者的看法',
+          'future': '未来你的评价'
+        };
+        $('#result-title').text(titles[perspective]);
+        
+        // 切换内容
+        $('.ai-perspective-content').addClass('hidden');
+        $('#content-' + perspective).removeClass('hidden');
+        
+        // 打字机效果（简单模拟）
+        // 后续应实现完整的打字机效果：
+        // 1. 将目标区域文字逐字显示
+        // 2. 每个字显示间隔约30-50ms
+        // 3. 显示过程中添加闪烁光标
+        // 4. 完成后移除光标
+        console.log('显示视角:', perspective, '（后续应实现打字机动画效果）');
+      });
+      
+      // 换一个视角按钮
+      $('#btn-change-perspective').on('click', function() {
+        // 重置选择状态
+        currentPerspective = null;
+        $('.perspective-card').removeClass('ring-2 ring-primary bg-primary-container/30');
+        $('#ai-result-section').addClass('hidden');
+        $('#btn-change-perspective').addClass('hidden');
+        $('#premium-hint').removeClass('hidden');
+        
+        // 滚动到视角选择区域
+        $('html, body').animate({
+          scrollTop: $('#perspective-options').offset().top - 100
+        }, 300);
+      });
+      
+      // 开始释怀之旅按钮
+      $('#btn-healing').on('click', function() {
+        navPush('healing.html');
+      });
+    });
+  </script>
+
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

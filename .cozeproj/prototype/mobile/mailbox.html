@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    /* 隐藏滚动条但保持滚动功能 */
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors" style="display: none;">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface flex-1 text-center">信箱</h1>
+    <button class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 引导语轮播区（激发写作欲望） -->
+    <div class="px-4 pt-4 pb-2">
+      <div id="guide-carousel" class="bg-gradient-to-r from-primary-container to-secondary-container rounded-2xl p-4 shadow-card overflow-hidden relative">
+        <div class="flex items-center gap-2 mb-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
+          <span class="text-xs font-medium text-primary">写作灵感</span>
+        </div>
+        <div id="guide-content" class="min-h-[3rem]">
+          <p class="text-sm text-on-surface leading-relaxed mb-3" id="guide-text">你是不是想要给前任写一封原谅他的信？</p>
+          <button id="guide-write-btn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 rounded-full text-xs font-medium text-primary transition-colors" data-type="ex">
+            <i data-lucide="pen-line" class="w-3 h-3"></i>
+            写一封
+          </button>
+        </div>
+        <!-- 轮播指示器 -->
+        <div class="flex justify-center gap-1.5 mt-3">
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary transition-all" data-index="0"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="1"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="2"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="3"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="4"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="5"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="6"></span>
+          <span class="guide-dot w-1.5 h-1.5 rounded-full bg-primary/30 transition-all" data-index="7"></span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 顶部统计区 -->
+    <div class="px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-on-surface-variant">共 <span id="total-count" class="font-semibold text-on-surface">12</span> 封信</p>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1 text-xs text-on-surface-variant">
+            <span class="w-2 h-2 rounded-full bg-warning"></span>
+            <span>待释怀 <span id="pending-count">5</span></span>
+          </span>
+          <span class="inline-flex items-center gap-1 text-xs text-on-surface-variant">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span>已释怀 <span id="healed-count">7</span></span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 收信人类型筛选标签（横向滚动） -->
+    <div class="px-4 pb-3">
+      <div id="filter-tabs" class="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4">
+        <!-- 标签-全部（激活态） -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-primary text-on-primary" data-type="all">
+          全部
+        </button>
+        <!-- 标签-前任 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="ex">
+          前任
+        </button>
+        <!-- 标签-父母 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="parents">
+          父母
+        </button>
+        <!-- 标签-自己 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="self">
+          自己
+        </button>
+        <!-- 标签-故人 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="old-friend">
+          故人
+        </button>
+        <!-- 标签-宠物 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="pet">
+          宠物
+        </button>
+        <!-- 标签-伤害者 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="harmer">
+          伤害者
+        </button>
+        <!-- 标签-逝者 -->
+        <button class="filter-tab flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-type="departed">
+          逝者
+        </button>
+      </div>
+    </div>
+
+    <!-- 信件列表 -->
+    <div id="letter-list" class="px-4 space-y-3">
+      
+      <!-- 列表-信件1：前任，释怀中 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-1" data-type="ex" data-status="pending">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">前任</span>
+          <span class="text-xs text-on-surface-variant">3天前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">分手那天你说我们不合适，其实我早就感觉到了。只是我一直在骗自己，觉得只要我够努力，就能改变你的想法。现在想来，感情从来不是一个人的独角戏...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="text-xs text-warning font-medium">释怀中</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件2：父母，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-2" data-type="parents" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">父母</span>
+          <span class="text-xs text-on-surface-variant">1周前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">妈，我知道你是为我好，但那种"为你好"真的很窒息。我想选自己喜欢的专业，想走自己想走的路。不是所有安稳都是幸福，有时候冒险才是...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件3：自己，释怀中 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-3" data-type="self" data-status="pending">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">自己</span>
+          <span class="text-xs text-on-surface-variant">2周前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">亲爱的自己，对不起，总是让你受委屈。为了别人的期待，你一直在伪装成一个"懂事"的人。从今天开始，我想让你做回真实的自己...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="text-xs text-warning font-medium">释怀中</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件4：故人，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-4" data-type="old-friend" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">故人</span>
+          <span class="text-xs text-on-surface-variant">3周前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">还记得高三那年吗？我们约好考同一所大学，结果我食言了。这些年我一直想和你说声对不起，但你已经把我删了。也许这就是最好的结局吧...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件5：伤害者，释怀中 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-5" data-type="harmer" data-status="pending">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">伤害者</span>
+          <span class="text-xs text-on-surface-variant">1月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">那年你当众羞辱我，我至今都记得那种无地自容的感觉。曾经我很恨你，但现在我不想再让这件事影响我了。写下这些，是想正式和过去告别...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="text-xs text-warning font-medium">释怀中</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件6：前任，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-6" data-type="ex" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">前任</span>
+          <span class="text-xs text-on-surface-variant">2月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">第一次恋爱，我想把全世界最好的都给你。后来才明白，爱情不是感动自己，而是双向奔赴。谢谢你让我学会这个道理，也祝你幸福...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件7：父母，释怀中 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-7" data-type="parents" data-status="pending">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">父母</span>
+          <span class="text-xs text-on-surface-variant">2月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">爸，你总说我不懂事，可你有想过我的感受吗？每次吵架你都摔门就走，留下我一个人在房间里哭。这么多年了，我想问一句：你爱过我吗...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="text-xs text-warning font-medium">释怀中</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件8：自己，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-8" data-type="self" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">自己</span>
+          <span class="text-xs text-on-surface-variant">3月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">五年后的你，过得怎么样？现在的我还在迷茫中挣扎，但我相信你会找到答案的。请记得，无论发生什么，都要对自己好一点...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件9：故人，释怀中 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-9" data-type="old-friend" data-status="pending">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">故人</span>
+          <span class="text-xs text-on-surface-variant">4月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">曾经最要好的闺蜜，因为一个男人闹翻。现在想想，真的很不值得。如果时光能倒流，我一定会选择你，而不是那段错误的感情...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="text-xs text-warning font-medium">释怀中</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件10：前任，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-10" data-type="ex" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">前任</span>
+          <span class="text-xs text-on-surface-variant">5月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">异地三年，我等了你三年。最后一次见面，你说"我们还是做朋友吧"。那一刻我才明白，原来距离从来不是问题，不爱才是...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件11：父母，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-11" data-type="parents" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">父母</span>
+          <span class="text-xs text-on-surface-variant">6月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">小时候你们总吵架，每次我都躲在衣柜里。现在长大了，我理解了婚姻的不易，也原谅了那些无助的夜晚。希望你们现在能好好的...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+      <!-- 列表-信件12：伤害者，已释怀 -->
+      <div class="letter-card bg-surface rounded-xl shadow-card p-4 cursor-pointer hover:shadow-float transition-shadow" data-id="letter-12" data-type="harmer" data-status="healed">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">伤害者</span>
+          <span class="text-xs text-on-surface-variant">8月前</span>
+        </div>
+        <p class="text-sm text-on-surface line-clamp-2 mb-3">曾经被信任的人背叛，那种感觉像被人从背后捅了一刀。但我不想再恨你了，因为恨一个人太累。我选择原谅，是为了放过自己...</p>
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span class="text-xs text-success font-medium">已释怀</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 空状态（默认隐藏） -->
+    <div id="empty-state" class="hidden px-4 py-16 text-center">
+      <div class="w-20 h-20 mx-auto mb-6 bg-surface-container rounded-full flex items-center justify-center">
+        <i data-lucide="mail" class="w-10 h-10 text-on-surface-variant/50"></i>
+      </div>
+      <h3 class="text-base font-semibold text-on-surface mb-2">信箱里空空的</h3>
+      <p class="text-sm text-on-surface-variant mb-6">那些没说出口的话，在这里会找到安放之处</p>
+      <button id="btn-write-first" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-semibold hover:opacity-90 active:scale-[0.98] transition-all">
+        <i data-lucide="pen-line" class="w-5 h-5"></i>
+        写第一封信
+      </button>
+    </div>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 底部悬浮写信按钮 -->
+  <button id="btn-write-letter" class="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 w-14 h-14 bg-primary text-on-primary rounded-full shadow-float flex items-center justify-center hover:opacity-90 active:scale-95 transition-all">
+    <i data-lucide="pen-line" class="w-6 h-6"></i>
+  </button>
+
+  <!-- 底部 TabBar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface flex justify-around items-center h-14 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant/10">
+    <a href="home.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">首页</span>
+    </a>
+    <a href="mailbox.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-primary" aria-current="page" data-tab="mailbox">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">信箱</span>
+    </a>
+    <a href="wall.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="wall">
+      <i data-lucide="globe" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">公开墙</span>
+    </a>
+    <a href="profile.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="profile">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">我的</span>
+    </a>
+  </nav>
+
+  <script>
+    lucide.createIcons();
+  </script>
+
+  <!-- 交互逻辑 -->
+  <script>
+    $(function() {
+      // 导航辅助函数
+      function navPush(route) {
+        console.log(`[原型演示] PUSH 到: ${route}`);
+        window.location.href = route;
+      }
+
+      function navReplace(route) {
+        console.log(`[原型演示] REPLACE 为: ${route}`);
+        window.location.replace(route);
+      }
+
+      function navReset(route) {
+        console.log(`[原型演示] RESET 到: ${route}`);
+        window.location.href = route;
+      }
+
+      function navBack() {
+        console.log(`[原型演示] BACK 返回上一页`);
+        if (window.history.length > 1) window.history.back();
+      }
+
+      // 筛选标签点击事件
+      $('#filter-tabs').on('click', '.filter-tab', function() {
+        const $btn = $(this);
+        const type = $btn.data('type');
+        
+        // 更新标签激活态
+        $('.filter-tab').removeClass('bg-primary text-on-primary').addClass('bg-surface-container text-on-surface-variant');
+        $btn.removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary text-on-primary');
+        
+        // 筛选信件
+        if (type === 'all') {
+          $('.letter-card').removeClass('hidden');
+        } else {
+          $('.letter-card').addClass('hidden');
+          $(`.letter-card[data-type="${type}"]`).removeClass('hidden');
+        }
+        
+        // 检查是否显示空状态
+        const visibleCards = $('.letter-card:visible').length;
+        if (visibleCards === 0) {
+          $('#letter-list').addClass('hidden');
+          $('#empty-state').removeClass('hidden');
+        } else {
+          $('#letter-list').removeClass('hidden');
+          $('#empty-state').addClass('hidden');
+        }
+      });
+
+      // 信件卡片点击 - 进入详情页
+      $('#letter-list').on('click', '.letter-card', function() {
+        const letterId = $(this).data('id');
+        navPush(`letter-detail.html?id=${letterId}`);
+      });
+
+      // 底部写信按钮点击
+      $('#btn-write-letter').on('click', function() {
+        navPush('write.html');
+      });
+
+      // 空状态写信按钮点击
+      $('#btn-write-first').on('click', function() {
+        navPush('write.html');
+      });
+
+      // 引导语轮播
+      const guides = [
+        { text: '你是不是想要给前任写一封原谅他的信？', type: 'ex' },
+        { text: '你有没有想过感谢自己的班主任？', type: 'old-friend' },
+        { text: '我可爱的花花，今天是你走丢的第122天，妈妈想你了', type: 'pet' },
+        { text: '嘿，小凯，我今天又为你折了一只千纸鹤，继续默默的祝福你', type: 'ex' },
+        { text: '爸，我终于理解了你当年的沉默', type: 'parents' },
+        { text: '致十年后的自己：希望你还记得今天的勇气', type: 'self' },
+        { text: '那些伤害过我的话，今天我选择放下', type: 'harmer' },
+        { text: '奶奶，你走后的第三个春节，我学会包饺子了', type: 'departed' }
+      ];
+      
+      let currentGuideIndex = 0;
+      
+      function updateGuide(index) {
+        const guide = guides[index];
+        $('#guide-text').fadeOut(200, function() {
+          $(this).text(guide.text).fadeIn(200);
+        });
+        $('#guide-write-btn').data('type', guide.type);
+        
+        // 更新指示器
+        $('.guide-dot').removeClass('bg-primary').addClass('bg-primary/30');
+        $(`.guide-dot[data-index="${index}"]`).removeClass('bg-primary/30').addClass('bg-primary');
+      }
+      
+      // 自动轮播
+      setInterval(function() {
+        currentGuideIndex = (currentGuideIndex + 1) % guides.length;
+        updateGuide(currentGuideIndex);
+      }, 5000);
+      
+      // 点击指示器切换
+      $('.guide-dot').on('click', function() {
+        currentGuideIndex = parseInt($(this).data('index'));
+        updateGuide(currentGuideIndex);
+      });
+      
+      // 引导语写信按钮
+      $('#guide-write-btn').on('click', function() {
+        const type = $(this).data('type');
+        navPush(`write.html?type=${type}`);
+      });
+
+      // TabBar 导航
+      $('.tab-item').on('click', function(e) {
+        e.preventDefault();
+        const tab = $(this).data('tab');
+        const routes = {
+          'home': 'home.html',
+          'mailbox': 'mailbox.html',
+          'wall': 'wall.html',
+          'profile': 'profile.html'
+        };
+        if (routes[tab] && tab !== 'mailbox') {
+          navReset(routes[tab]);
+        }
+      });
+    });
+  </script>
+
+</body>
+
+</html>

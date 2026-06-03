@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    /* 隐藏滚动条但保持滚动功能 */
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 信件卡片手作感边框 */
+    .letter-card {
+      border: 1.5px solid rgba(184, 168, 150, 0.4);
+      box-shadow: 0 2px 8px rgba(46, 36, 26, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors" style="display: none;">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface flex-1 text-center">公开墙</h1>
+    <button id="btn-share" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="share-2" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 顶部说明区：引导用户理解公开墙的意义 -->
+    <div class="px-4 pt-4 pb-3">
+      <div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/20">
+        <p class="text-sm text-on-surface-variant text-center leading-relaxed">
+          <span class="text-primary font-medium">有些话，匿名说出来也是一种释放</span><br/>
+          <span class="text-xs mt-1 block">在这里，你永远不会孤单</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- 搜索入口 -->
+    <div class="px-4 pb-3">
+      <div id="search-bar" class="bg-surface rounded-xl px-4 py-3 flex items-center gap-3 shadow-card cursor-pointer hover:shadow-float transition-all">
+        <i data-lucide="search" class="w-5 h-5 text-on-surface-variant/50"></i>
+        <span class="text-sm text-on-surface-variant/50 flex-1">搜索信件，找到你需要的答案...</span>
+        <div class="flex items-center gap-1 px-2 py-1 bg-surface-container rounded-lg">
+          <i data-lucide="sparkles" class="w-3 h-3 text-primary"></i>
+          <span class="text-xs text-primary font-medium">AI推荐</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分类标签：横向滚动 -->
+    <div class="px-4 pb-3">
+      <div id="category-tabs" class="flex gap-2 overflow-x-auto hide-scrollbar py-1">
+        <!-- 标签-全部（激活态） -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-primary text-on-primary" data-category="all">
+          全部
+        </button>
+        <!-- 标签-前任 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="ex">
+          前任
+        </button>
+        <!-- 标签-父母 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="parents">
+          父母
+        </button>
+        <!-- 标签-自己 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="self">
+          自己
+        </button>
+        <!-- 标签-故人 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="friend">
+          故人
+        </button>
+        <!-- 标签-宠物 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="pet">
+          宠物
+        </button>
+        <!-- 标签-伤害者 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="harm">
+          伤害者
+        </button>
+        <!-- 标签-逝者 -->
+        <button class="category-tab shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all bg-surface-container text-on-surface-variant hover:bg-surface-container-high" data-category="departed">
+          逝者
+        </button>
+      </div>
+    </div>
+
+    <!-- 匿名信件流 -->
+    <div id="letter-list" class="px-4 space-y-4 pb-6">
+      
+      <!-- 信件卡片-1：致前任 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="1" data-category="ex">
+        <!-- 收信人类型标签 -->
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
+            致前任
+          </span>
+          <span class="text-xs text-on-surface-variant">2小时前</span>
+        </div>
+        <!-- 信件内容 -->
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            分手已经三年了，但我还是想告诉你：对不起。当初是我太任性，总觉得你不够爱我，其实是你一直在包容我的任性。现在想来，那些争吵都是我在无理取闹。希望你现在过得好，找到了一个懂得珍惜你的人。
+          </p>
+        </div>
+        <!-- 底部互动区 -->
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">128</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">32</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-2：致父母 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="2" data-category="parents">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
+            致父母
+          </span>
+          <span class="text-xs text-on-surface-variant">5小时前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            爸，妈，我已经在北京工作五年了，每次打电话都说"挺好的"。其实很多时候我真的很累，很想回家。但我不想让你们担心，你们已经为我付出太多了。今年过年我一定回家，陪你们好好吃顿年夜饭。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">256</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">48</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-3：致自己 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="3" data-category="self">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-warning/15 text-warning">
+            致自己
+          </span>
+          <span class="text-xs text-on-surface-variant">昨天</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            亲爱的自己，这一年辛苦了。从失恋到换工作，再到一个人搬出来住，你真的成长了很多。虽然有时候还会偷偷哭，但第二天你还是笑着去上班。你要相信自己，你比想象中更勇敢。2026年，要继续加油啊。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">189</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">27</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-4：致前任 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="4" data-category="ex">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
+            致前任
+          </span>
+          <span class="text-xs text-on-surface-variant">2天前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            我不想复合，只是想谢谢你。是你让我明白什么是被爱，也是你让我学会怎么去爱。虽然我们最终没能走到一起，但那段时光是我青春里最珍贵的记忆。愿你一切都好。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">342</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">65</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-5：致故人 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="5" data-category="friend">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-success/15 text-success">
+            致故人
+          </span>
+          <span class="text-xs text-on-surface-variant">3天前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            小林，我们已经三年没联系了。那次误会之后，我们谁也没有先开口。其实我很想问问你现在过得怎么样，但每次打开对话框又不知道说什么。如果你也看到了这条信息，希望你知道，我从来没有怪过你。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">156</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">23</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-6：致伤害者 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="6" data-category="harm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-error/15 text-error">
+            致伤害者
+          </span>
+          <span class="text-xs text-on-surface-variant">4天前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            我已经原谅你了，不是为了你，是为了我自己。那些年的霸凌让我变得敏感、自卑，甚至不敢相信有人会真心对我好。但我现在明白了，你的恶意不应该成为我人生的枷锁。我选择放下，但我永远不会忘记。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">298</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">89</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-7：致宠物（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="7" data-category="pet">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-600">
+            致宠物
+          </span>
+          <span class="text-xs text-on-surface-variant">5天前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/pet-cat/400/200" alt="猫咪照片" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            小橘，今天是你离开的第100天。家里少了你的喵喵叫，我总是半夜醒来，习惯性地喊你的名字。隔壁奶奶家的那只橘猫长得好像你，每次看到它，我都会忍不住多看几眼。希望猫咪星球没有病痛，你在那边要吃好睡好。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">567</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">123</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-8：致逝者 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="8" data-category="departed">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-500/15 text-purple-600">
+            致逝者
+          </span>
+          <span class="text-xs text-on-surface-variant">1周前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            奶奶，你走后的第三个春节，我终于学会包饺子了。虽然包得不如你好看，但味道还挺像的。每次擀面皮的时候，我都会想起小时候你握着我的手教我包饺子的样子。你在那边还好吗？想你了。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">892</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">156</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-9：致前任（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="9" data-category="ex">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
+            致前任
+          </span>
+          <span class="text-xs text-on-surface-variant">1周前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/sunset-beach/400/200" alt="海边日落" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            还记得这个海边吗？我们曾在这里看过最美的日落。你说，如果我们能一直这样就好了。现在想来，也许有些美好的东西，注定只能存在于回忆里。谢谢你，让我拥有过那段温暖的时光。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">456</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">78</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-10：致父母 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="10" data-category="parents">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
+            致父母
+          </span>
+          <span class="text-xs text-on-surface-variant">1周前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            爸，我一直想对你说声对不起。小时候你总想和我聊天，我却总是嫌你烦，躲进房间玩游戏。现在工作了，每次回家看到你头发又白了一些，我就后悔当年没有多陪陪你。今年我一定多回家看看。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">678</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">134</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-11：致自己（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="11" data-category="self">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-warning/15 text-warning">
+            致自己
+          </span>
+          <span class="text-xs text-on-surface-variant">2周前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/morning-light/400/200" alt="晨光" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            十年后的我，你好吗？写这封信的时候，我正在人生的十字路口，不知道该往哪个方向走。希望那时候的你已经找到了答案，希望你过得比我好。如果还没有，也不要放弃，继续往前走吧。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">234</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">45</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-12：致故人 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="12" data-category="friend">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-success/15 text-success">
+            致故人
+          </span>
+          <span class="text-xs text-on-surface-variant">2周前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            老王，还记得大学时候我们一起骑车去西藏吗？那段日子是我人生中最自由的时光。后来大家各奔东西，联系也越来越少。听说你当爸爸了，恭喜你。找个时间聚聚吧，我想听听你的故事。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">189</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">34</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-13：致宠物（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="13" data-category="pet">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-600">
+            致宠物
+          </span>
+          <span class="text-xs text-on-surface-variant">2周前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/dog-running/400/200" alt="奔跑的狗狗" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            豆豆，今天在公园看到一只金毛，跑起来的样子特别像你。它主人说它叫"可乐"，和你的名字一样可爱。我在草地上坐了好久，想起你以前总是追着蝴蝶跑，累得舌头都吐出来。想念你湿漉漉的鼻子，想念你靠在我腿上的温度。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">789</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">167</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-14：致前任 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="14" data-category="ex">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
+            致前任
+          </span>
+          <span class="text-xs text-on-surface-variant">3周前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            今天整理旧照片，翻到了我们第一次旅行的合影。你笑得那么开心，我也笑得那么开心。我们那时候真的相信会永远在一起吧。虽然"永远"只有三年，但我还是感谢你，教会了我什么是爱。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">567</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">89</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-15：致逝者（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="15" data-category="departed">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-500/15 text-purple-600">
+            致逝者
+          </span>
+          <span class="text-xs text-on-surface-variant">1月前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/old-photo/400/200" alt="老照片" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            爷爷，您离开我们已经五年了。您教我的那些手艺，我现在还在用。每次看到工具箱里的那把老锤子，我都会想起您手把手教我钉木头的样子。您说："做事要认真，不能马虎。"我一直记着。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">1023</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">234</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-16：致伤害者 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="16" data-category="harm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-error/15 text-error">
+            致伤害者
+          </span>
+          <span class="text-xs text-on-surface-variant">1月前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            当年你抢走了我的项目，还在领导面前说我的坏话。我曾经恨过你，恨到睡不着。后来我想通了，你的手段或许让你得到了暂时的好处，但你也失去了一个可以信任的伙伴。我现在过得很好，这比什么都重要。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">456</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">123</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-17：致自己 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="17" data-category="self">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-warning/15 text-warning">
+            致自己
+          </span>
+          <span class="text-xs text-on-surface-variant">1月前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            亲爱的自己，你已经很努力了。不要总是和别人比较，每个人都有自己的节奏。你不需要成为最优秀的人，只需要成为更好的自己。今天的你，已经比昨天的你进步了一点点，这就够了。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">876</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">156</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-18：致父母（带图） -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="18" data-category="parents">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
+            致父母
+          </span>
+          <span class="text-xs text-on-surface-variant">1月前</span>
+        </div>
+        <!-- 图片区 -->
+        <div class="mb-3 rounded-xl overflow-hidden">
+          <img src="https://picsum.photos/seed/home-cooking/400/200" alt="家常菜" class="w-full h-40 object-cover" onerror="this.style.display='none'">
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            妈，今天自己做了红烧肉，可是怎么做都没有你做的好吃。你总说"放点糖提鲜"，我放了，但还是差点什么。也许缺的不是调料，而是家的味道。好想你做的饭菜，好想回家。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">1234</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">267</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-19：致前任 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="19" data-category="ex">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
+            致前任
+          </span>
+          <span class="text-xs text-on-surface-variant">2月前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            今天在街上看到一个人，背影特别像你。我忍不住跟了几步，后来发现不是你，松了一口气，又有点失落。我们已经两年没联系了，不知道你现在过得怎么样。希望你一切都好，找到一个比我更适合你的人。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">678</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">145</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+      <!-- 信件卡片-20：致宠物 -->
+      <div class="letter-card bg-surface rounded-2xl p-4 letter-item" data-letter-id="20" data-category="pet">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-600">
+            致宠物
+          </span>
+          <span class="text-xs text-on-surface-variant">2月前</span>
+        </div>
+        <div class="letter-content mb-3">
+          <p class="text-sm text-on-surface leading-relaxed line-clamp-4">
+            球球，你刚来家里的时候只有巴掌大，胆子特别小，总是躲在沙发底下。后来你慢慢变得活泼，每天早上用小爪子拍我的脸叫我起床。现在你老了，走路都慢了，但在我心里，你永远是最可爱的小猫咪。
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-variant/10">
+          <div class="flex items-center gap-4">
+            <button class="btn-like flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors" data-liked="false">
+              <i data-lucide="heart" class="w-4 h-4"></i>
+              <span class="text-xs like-count">934</span>
+            </button>
+            <button class="btn-comment flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span class="text-xs">198</span>
+            </button>
+          </div>
+          <button class="btn-write px-3 py-1.5 rounded-full text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            我也想写
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 加载更多提示 -->
+    <div id="load-more" class="px-4 pb-6 text-center">
+      <button id="btn-load-more" class="w-full py-3 rounded-xl text-sm text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors">
+        <span class="loading-text">上拉加载更多</span>
+      </button>
+    </div>
+
+    <!-- 底部分享提示 -->
+    <div class="px-4 pb-8">
+      <div class="bg-primary/5 rounded-xl p-4 text-center border border-primary/10">
+        <p class="text-sm text-on-surface-variant">
+          <i data-lucide="sparkles" class="w-4 h-4 inline-block text-primary mr-1"></i>
+          分享你的信，让更多人感受共鸣
+        </p>
+      </div>
+    </div>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 底部 TabBar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface flex justify-around items-center h-14 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant/10">
+    <a href="home.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">首页</span>
+    </a>
+    <a href="mailbox.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="mailbox">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">信箱</span>
+    </a>
+    <a href="wall.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-primary" data-tab="wall" aria-current="page">
+      <i data-lucide="globe" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">公开墙</span>
+    </a>
+    <a href="profile.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="profile">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">我的</span>
+    </a>
+  </nav>
+
+  <script>
+    lucide.createIcons();
+
+    // 导航辅助函数
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+
+    $(function() {
+      // TabBar 导航
+      $('.tab-item').on('click', function(e) {
+        e.preventDefault();
+        const target = $(this).data('tab');
+        navReset(target + '.html');
+      });
+
+      // 分类标签切换
+      $('.category-tab').on('click', function() {
+        const category = $(this).data('category');
+        
+        // 更新标签样式
+        $('.category-tab').removeClass('bg-primary text-on-primary').addClass('bg-surface-container text-on-surface-variant');
+        $(this).removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary text-on-primary');
+        
+        // 筛选信件（简单交互：显示/隐藏）
+        if (category === 'all') {
+          $('.letter-item').removeClass('hidden');
+        } else {
+          $('.letter-item').addClass('hidden');
+          $(`.letter-item[data-category="${category}"]`).removeClass('hidden');
+        }
+      });
+
+      // 点赞交互
+      $('.btn-like').on('click', function() {
+        const isLiked = $(this).data('liked') === 'true';
+        const countEl = $(this).find('.like-count');
+        let count = parseInt(countEl.text());
+        
+        if (isLiked) {
+          // 取消点赞
+          $(this).data('liked', 'false');
+          countEl.text(count - 1);
+          $(this).removeClass('text-primary').addClass('text-on-surface-variant');
+        } else {
+          // 点赞
+          $(this).data('liked', 'true');
+          countEl.text(count + 1);
+          $(this).removeClass('text-on-surface-variant').addClass('text-primary');
+        }
+        
+        // 重新渲染图标
+        lucide.createIcons();
+      });
+
+      // 评论按钮 - 点击后应实现：
+      // 1. 弹出评论面板或跳转到评论页
+      // 2. 展示已有评论列表
+      // 3. 提供输入框让用户发表评论
+      $('.btn-comment').on('click', function() {
+        const letterId = $(this).closest('.letter-item').data('letter-id');
+        console.log(`[原型演示] 打开信件 ${letterId} 的评论`);
+        // TODO: 实现评论面板或跳转
+      });
+
+      // "我也想写"按钮 - 跳转到写信页
+      $('.btn-write').on('click', function() {
+        const letterItem = $(this).closest('.letter-item');
+        const category = letterItem.data('category');
+        // 跳转到写信页，带上分类参数
+        navPush(`write.html?category=${category}`);
+      });
+
+      // 加载更多 - 模拟上拉加载
+      // 实际应实现：
+      // 1. 检测滚动到底部
+      // 2. 调用API获取下一页数据
+      // 3. 将新数据追加到letter-list
+      // 4. 更新或隐藏load-more按钮
+      $('#btn-load-more').on('click', function() {
+        const btn = $(this);
+        const text = btn.find('.loading-text');
+        
+        // 模拟加载中状态
+        text.text('加载中...');
+        btn.prop('disabled', true);
+        
+        // 模拟延迟后加载完成
+        setTimeout(function() {
+          // TODO: 实际应追加新信件卡片到 #letter-list
+          text.text('没有更多了');
+          console.log('[原型演示] 加载更多信件');
+        }, 1000);
+      });
+
+      // 分享按钮 - 点击后应实现：
+      // 1. 调用原生分享API或弹出分享面板
+      // 2. 生成分享链接或图片
+      // 3. 支持分享到微信、朋友圈、复制链接等
+      $('#btn-share').on('click', function() {
+        console.log('[原型演示] 分享公开墙');
+        // TODO: 实现分享功能
+      });
+
+      // 搜索入口 - 点击展开搜索面板
+      $('#search-bar').on('click', function() {
+        showSearchPanel();
+      });
+
+      // 搜索面板功能
+      function showSearchPanel() {
+        // 创建搜索面板
+        const searchPanel = $(`
+          <div id="search-panel" class="fixed inset-0 z-50 bg-background">
+            <div class="sticky top-0 bg-background z-10 px-4 py-3 border-b border-outline-variant/10">
+              <div class="flex items-center gap-3">
+                <div class="flex-1 bg-surface-container rounded-xl px-4 py-2.5 flex items-center gap-2">
+                  <i data-lucide="search" class="w-5 h-5 text-on-surface-variant/50"></i>
+                  <input type="text" id="search-input" class="flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant/50" placeholder="搜索关键词、情绪、收信人..." autofocus>
+                </div>
+                <button id="search-cancel" class="text-sm text-primary font-medium">取消</button>
+              </div>
+            </div>
+            <div class="px-4 py-4">
+              <!-- 热门搜索 -->
+              <div class="mb-6">
+                <p class="text-xs text-on-surface-variant mb-2">热门搜索</p>
+                <div class="flex flex-wrap gap-2">
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">前任</span>
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">遗憾</span>
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">释怀</span>
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">父母</span>
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">思念</span>
+                  <span class="hot-tag px-3 py-1.5 bg-surface-container rounded-full text-xs text-on-surface cursor-pointer hover:bg-surface-container-high">宠物</span>
+                </div>
+              </div>
+              <!-- 搜索结果区域 -->
+              <div id="search-results" class="hidden">
+                <p class="text-xs text-on-surface-variant mb-3">搜索结果</p>
+                <div class="space-y-3" id="results-list"></div>
+              </div>
+              <!-- AI推荐搜索 -->
+              <div class="bg-primary/5 rounded-xl p-4 border border-primary/10">
+                <div class="flex items-center gap-2 mb-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
+                  <span class="text-sm font-medium text-primary">AI智能推荐</span>
+                </div>
+                <p class="text-xs text-on-surface-variant leading-relaxed">输入你的困惑，AI会帮你找到相似经历的信件，让你知道自己并不孤单</p>
+              </div>
+            </div>
+          </div>
+        `);
+        
+        $('body').append(searchPanel);
+        lucide.createIcons();
+        
+        // 聚焦输入框
+        setTimeout(() => $('#search-input').focus(), 100);
+        
+        // 取消按钮
+        $('#search-cancel').on('click', function() {
+          $('#search-panel').remove();
+        });
+        
+        // 热门标签点击
+        $('.hot-tag').on('click', function() {
+          const keyword = $(this).text();
+          $('#search-input').val(keyword);
+          performSearch(keyword);
+        });
+        
+        // 输入搜索
+        $('#search-input').on('input', function() {
+          const keyword = $(this).val().trim();
+          if (keyword.length > 0) {
+            performSearch(keyword);
+          } else {
+            $('#search-results').addClass('hidden');
+          }
+        });
+      }
+
+      // 执行搜索
+      function performSearch(keyword) {
+        $('#search-results').removeClass('hidden');
+        // 模拟搜索结果
+        const results = [
+          { title: '致前任', content: '写这封信的时候，窗外下着小雨...', time: '2小时前', likes: 1234 },
+          { title: '致自己', content: '亲爱的自己，这一年你辛苦了...', time: '5小时前', likes: 890 }
+        ];
+        
+        let html = '';
+        results.forEach(item => {
+          html += `
+            <div class="bg-surface rounded-xl p-4 shadow-card cursor-pointer hover:shadow-float transition-all">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-medium text-on-surface">${item.title}</span>
+                <span class="text-xs text-on-surface-variant">${item.time}</span>
+              </div>
+              <p class="text-xs text-on-surface-variant line-clamp-2 mb-2">${item.content}</p>
+              <div class="flex items-center gap-2 text-xs text-on-surface-variant">
+                <i data-lucide="heart" class="w-3 h-3"></i>
+                <span>${item.likes}</span>
+              </div>
+            </div>
+          `;
+        });
+        
+        $('#results-list').html(html);
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+
+</html>

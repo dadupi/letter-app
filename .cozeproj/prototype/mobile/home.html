@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors" style="display: none;">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface flex-1 text-center">还未寄出的信</h1>
+    <button id="btn-settings" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 欢迎区域 -->
+    <section class="px-4 pt-6 pb-4">
+      <h2 class="text-xl font-bold text-on-surface leading-relaxed">有些话，说出来才能放下</h2>
+      <p class="text-sm text-on-surface-variant mt-2 leading-relaxed">这里是你的秘密花园，写给那些想说却说不出口的话</p>
+    </section>
+
+    <!-- 快速写信入口 -->
+    <section class="px-4 pb-6">
+      <button id="btn-write-letter" class="w-full bg-primary text-on-primary py-4 rounded-2xl text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 shadow-float">
+        <i data-lucide="pen-line" class="w-5 h-5"></i>
+        写一封信
+      </button>
+    </section>
+
+    <!-- 收信人类型快捷入口 -->
+    <section class="px-4 pb-6">
+      <h3 class="text-sm font-semibold text-on-surface mb-3">选择收信人</h3>
+      <div class="grid grid-cols-4 gap-2">
+        <!-- 卡片-给前任 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="ex">
+          <div class="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="heart-off" class="w-4 h-4 text-primary"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">前任</p>
+        </div>
+        <!-- 卡片-给父母 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="parents">
+          <div class="w-9 h-9 bg-secondary/10 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="users" class="w-4 h-4 text-secondary"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">父母</p>
+        </div>
+        <!-- 卡片-给自己 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="self">
+          <div class="w-9 h-9 bg-warning/10 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-warning"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">自己</p>
+        </div>
+        <!-- 卡片-给故人 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="old-friend">
+          <div class="w-9 h-9 bg-primary-container rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="clock" class="w-4 h-4 text-primary"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">故人</p>
+        </div>
+        <!-- 卡片-给宠物 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="pet">
+          <div class="w-9 h-9 bg-amber-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="paw-print" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">宠物</p>
+        </div>
+        <!-- 卡片-给伤害者 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="hurter">
+          <div class="w-9 h-9 bg-error/10 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="shield-off" class="w-4 h-4 text-error"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">伤害者</p>
+        </div>
+        <!-- 卡片-给逝者 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="departed">
+          <div class="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="cloud" class="w-4 h-4 text-slate-500"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">逝者</p>
+        </div>
+        <!-- 卡片-自定义 -->
+        <div class="recipient-card bg-surface rounded-xl p-3 shadow-card hover:shadow-float active:scale-[0.95] transition-all cursor-pointer text-center" data-type="custom">
+          <div class="w-9 h-9 bg-surface-container-high rounded-lg flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="plus" class="w-4 h-4 text-on-surface-variant"></i>
+          </div>
+          <p class="text-xs font-medium text-on-surface">自定义</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 最近信件预览 -->
+    <section class="px-4 pb-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-on-surface">最近信件</h3>
+        <a href="mailbox.html" class="text-xs text-primary font-medium inline-flex items-center gap-1">
+          查看全部
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+      <div class="space-y-3">
+        <!-- 信件卡片-1 -->
+        <div class="letter-card bg-surface rounded-2xl p-4 shadow-card hover:shadow-float active:scale-[0.98] transition-all cursor-pointer" data-id="letter-1">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="heart-off" class="w-5 h-5 text-primary"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-on-surface truncate">给前任</p>
+                <span class="text-xs text-on-surface-variant flex-shrink-0">昨天</span>
+              </div>
+              <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">其实一直想跟你说声对不起，那年夏天我太年轻了，不懂得珍惜你给的好...</p>
+            </div>
+          </div>
+        </div>
+        <!-- 信件卡片-2 -->
+        <div class="letter-card bg-surface rounded-2xl p-4 shadow-card hover:shadow-float active:scale-[0.98] transition-all cursor-pointer" data-id="letter-2">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-secondary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="users" class="w-5 h-5 text-secondary"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-on-surface truncate">给父母</p>
+                <span class="text-xs text-on-surface-variant flex-shrink-0">3天前</span>
+              </div>
+              <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">爸、妈，我知道你们是为我好，但我真的想按自己的方式活一次...</p>
+            </div>
+          </div>
+        </div>
+        <!-- 信件卡片-3 -->
+        <div class="letter-card bg-surface rounded-2xl p-4 shadow-card hover:shadow-float active:scale-[0.98] transition-all cursor-pointer" data-id="letter-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-warning/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="sparkles" class="w-5 h-5 text-warning"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-on-surface truncate">给自己</p>
+                <span class="text-xs text-on-surface-variant flex-shrink-0">1周前</span>
+              </div>
+              <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">亲爱的自己，这一年你辛苦了。虽然有很多遗憾，但你已经做得很好了...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 情感语录轮播 -->
+    <section class="px-4 pb-8">
+      <div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/10">
+        <div class="flex items-start gap-3">
+          <i data-lucide="quote" class="w-5 h-5 text-primary/40 flex-shrink-0 mt-0.5"></i>
+          <div class="flex-1">
+            <!-- 语录轮播容器 -->
+            <div id="quote-carousel" class="relative overflow-hidden">
+              <!-- 语录1 -->
+              <div class="quote-item" data-index="0">
+                <p class="text-sm text-on-surface-variant leading-relaxed italic">"你那里下雪了吗？"</p>
+                <p class="text-xs text-on-surface-variant/60 mt-2">—— 一句想说却没说出口的问候</p>
+              </div>
+              <!-- 语录2 -->
+              <div class="quote-item hidden" data-index="1">
+                <p class="text-sm text-on-surface-variant leading-relaxed italic">"有些话，寄不出去才能抵达心底。写信不是为了寄出，而是为了放下。"</p>
+                <p class="text-xs text-on-surface-variant/60 mt-2">—— 还未寄出的信</p>
+              </div>
+              <!-- 语录3 -->
+              <div class="quote-item hidden" data-index="2">
+                <p class="text-sm text-on-surface-variant leading-relaxed italic">"世间最动人的浪漫，从来不是一时的轰轰烈烈，而是长久的不离不弃。"</p>
+                <p class="text-xs text-on-surface-variant/60 mt-2">—— 《给阿嫲的情书》</p>
+              </div>
+              <!-- 语录4 -->
+              <div class="quote-item hidden" data-index="3">
+                <p class="text-sm text-on-surface-variant leading-relaxed italic">"真正的情书，从不是风花雪月的誓言，而是岁岁年年的坚守。"</p>
+                <p class="text-xs text-on-surface-variant/60 mt-2">—— 《给阿嫲的情书》</p>
+              </div>
+            </div>
+            <!-- 轮播指示器 -->
+            <div class="flex justify-center gap-1.5 mt-3">
+              <span class="quote-dot w-1.5 h-1.5 rounded-full bg-primary transition-all" data-index="0"></span>
+              <span class="quote-dot w-1.5 h-1.5 rounded-full bg-on-surface-variant/20 transition-all" data-index="1"></span>
+              <span class="quote-dot w-1.5 h-1.5 rounded-full bg-on-surface-variant/20 transition-all" data-index="2"></span>
+              <span class="quote-dot w-1.5 h-1.5 rounded-full bg-on-surface-variant/20 transition-all" data-index="3"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 隐私安全提示 -->
+    <section class="px-4 pb-8">
+      <button id="btn-privacy" class="w-full bg-surface-container rounded-2xl p-4 shadow-card hover:shadow-float active:scale-[0.98] transition-all cursor-pointer">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-success/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5 text-success"></i>
+          </div>
+          <div class="flex-1 text-left">
+            <p class="text-sm font-semibold text-on-surface">你的秘密，只有你知道</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">端到端加密 · 本地存储 · 阅后即焚</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant"></i>
+        </div>
+      </button>
+    </section>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 底部 TabBar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface flex justify-around items-center h-14 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant/10">
+    <a href="home.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-primary" data-tab="home" aria-current="page">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">首页</span>
+    </a>
+    <a href="mailbox.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="mailbox">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">信箱</span>
+    </a>
+    <a href="wall.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="wall">
+      <i data-lucide="globe" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">公开墙</span>
+    </a>
+    <a href="profile.html" class="tab-item flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant hover:text-on-surface transition-colors" data-tab="profile">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">我的</span>
+    </a>
+  </nav>
+
+  <!-- 隐私安全弹窗 -->
+  <div id="privacy-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-on-surface/40 backdrop-blur-sm" id="privacy-modal-overlay"></div>
+    <div class="absolute bottom-0 left-0 right-0 bg-surface rounded-t-3xl p-6 pb-8 max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-on-surface">隐私安全承诺</h3>
+        <button id="privacy-modal-close" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container">
+          <i data-lucide="x" class="w-5 h-5 text-on-surface-variant"></i>
+        </button>
+      </div>
+      
+      <div class="space-y-4">
+        <!-- 加密存储 -->
+        <div class="flex gap-3">
+          <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="lock" class="w-5 h-5 text-primary"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">数据加密</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">你的信件采用 AES-256 加密存储，保障数据安全</p>
+          </div>
+        </div>
+        
+        <!-- 本地存储 -->
+        <div class="flex gap-3">
+          <div class="w-10 h-10 bg-success/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="hard-drive" class="w-5 h-5 text-success"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">本地优先存储</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">信件默认仅存储在你的设备上，你可以选择是否同步云端</p>
+          </div>
+        </div>
+        
+        <!-- 匿名保护 -->
+        <div class="flex gap-3">
+          <div class="w-10 h-10 bg-warning/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="user-x" class="w-5 h-5 text-warning"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">匿名保护</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">公开墙信件自动匿名，他人无法知道你是谁</p>
+          </div>
+        </div>
+        
+        <!-- 零信息采集 -->
+        <div class="flex gap-3">
+          <div class="w-10 h-10 bg-secondary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="eye-off" class="w-5 h-5 text-secondary"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">最小化信息采集</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">我们不采集设备ID、定位、通讯录等敏感信息</p>
+          </div>
+        </div>
+        
+        <!-- 一键清空 -->
+        <div class="flex gap-3">
+          <div class="w-10 h-10 bg-error/10 rounded-xl flex items-center justify-center flex-shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5 text-error"></i>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">一键清空</p>
+            <p class="text-xs text-on-surface-variant mt-0.5">随时可以删除所有数据，账号注销后不留任何痕迹</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // 导航辅助函数
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+
+    $(function() {
+      // 快速写信按钮 - 跳转到写信页
+      $('#btn-write-letter').on('click', function() {
+        navPush('write.html');
+      });
+
+      // 收信人类型卡片 - 跳转到对应类型的写信页
+      $('.recipient-card').on('click', function() {
+        const type = $(this).data('type');
+        navPush(`write.html?type=${type}`);
+      });
+
+      // 信件卡片 - 跳转到详情页
+      $('.letter-card').on('click', function() {
+        const id = $(this).data('id');
+        navPush(`letter-detail.html?id=${id}`);
+      });
+
+      // 设置按钮
+      $('#btn-settings').on('click', function() {
+        console.log('跳转到设置页面');
+        navPush('profile.html');
+      });
+
+      // 情感语录轮播
+      let currentQuoteIndex = 0;
+      const $quotes = $('.quote-item');
+      const $dots = $('.quote-dot');
+      const totalQuotes = $quotes.length;
+
+      function showQuote(index) {
+        $quotes.addClass('hidden').eq(index).removeClass('hidden');
+        $dots.removeClass('bg-primary').addClass('bg-on-surface-variant/20').eq(index).removeClass('bg-on-surface-variant/20').addClass('bg-primary');
+      }
+
+      // 自动轮播（每5秒切换）
+      setInterval(function() {
+        currentQuoteIndex = (currentQuoteIndex + 1) % totalQuotes;
+        showQuote(currentQuoteIndex);
+      }, 5000);
+
+      // 点击指示器切换
+      $dots.on('click', function() {
+        currentQuoteIndex = $(this).data('index');
+        showQuote(currentQuoteIndex);
+      });
+
+      // 隐私安全弹窗
+      $('#btn-privacy').on('click', function() {
+        $('#privacy-modal').removeClass('hidden');
+        lucide.createIcons();
+      });
+
+      $('#privacy-modal-close, #privacy-modal-overlay').on('click', function() {
+        $('#privacy-modal').addClass('hidden');
+      });
+    });
+  </script>
+</body>
+
+</html>

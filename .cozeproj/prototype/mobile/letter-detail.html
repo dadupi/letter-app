@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（手作风：陶土色为主色，温暖有质感） === */
+      --color-primary:              #B8643A;
+      --color-primary-container:    #F5E0D4;
+      --color-on-primary:           #ffffff;
+      --color-secondary:            #6D7B45;
+      --color-secondary-container:  #E8EDD8;
+      --color-on-secondary:         #ffffff;
+      /* === 背景 / 表面（纸张色系，温暖柔和） === */
+      --color-background:                 #EFE6D5;
+      --color-surface-container-lowest:   #F8F2E5;
+      --color-surface:                    #FFF8EA;
+      --color-surface-container:          #F2EBDB;
+      --color-surface-container-high:     #ECE5D3;
+      --color-surface-container-highest:  #E6DFCD;
+      /* === 文字（墨色系，有文化厚度） === */
+      --color-on-surface:           #2E241A;
+      --color-on-surface-variant:   #6B5E4D;
+      /* === 功能色 === */
+      --color-success:  #6D7B45;
+      --color-error:    #C75050;
+      --color-warning:  #D4915C;
+      /* === 边框 === */
+      --color-outline:          #2E241A;
+      --color-outline-variant:  #B8A896;
+      /* === 圆角（大圆角，手作感） === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      /* === 阴影（柔和温暖） === */
+      --shadow-card:   0 4px 12px rgba(46, 36, 26, 0.08);
+      --shadow-float:  0 10px 25px rgba(46, 36, 26, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(46, 36, 26, 0.16);
+      /* === 字体 === */
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    
+    /* 信纸样式 */
+    .letter-paper {
+      background: linear-gradient(180deg, #FFF8EA 0%, #FFF5E0 100%);
+      box-shadow: 0 2px 8px rgba(46, 36, 26, 0.06);
+    }
+    
+    /* 信纸横线效果 */
+    .letter-lines {
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 27px,
+        rgba(46, 36, 26, 0.06) 27px,
+        rgba(46, 36, 26, 0.06) 28px
+      );
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 顶部 Header（二级页，有返回按钮） -->
+  <header class="bg-background sticky top-0 z-40 h-14 flex items-center justify-between px-4">
+    <button id="nav-back" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors">
+      <i data-lucide="arrow-left" class="w-5 h-5"></i>
+    </button>
+    <h1 class="text-base font-semibold text-on-surface">我的信</h1>
+    <button id="btn-more" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container transition-colors">
+      <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <main class="overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+    <!-- @main-content:start -->
+    
+    <!-- 信件信息区 -->
+    <div class="px-4 pt-4 pb-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- 收信人类型标签 -->
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-primary">
+          <i data-lucide="heart" class="w-3 h-3 mr-1"></i>
+          致前任
+        </span>
+        <!-- 释怀状态标签 -->
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-secondary-container text-secondary">
+          <i data-lucide="leaf" class="w-3 h-3 mr-1"></i>
+          已释怀
+        </span>
+      </div>
+      <!-- 写信时间 -->
+      <p class="text-xs text-on-surface-variant mt-2">2026年5月15日 凌晨2:32</p>
+    </div>
+    
+    <!-- 信件内容区（信纸样式） -->
+    <div class="px-4 pb-4">
+      <div class="letter-paper letter-lines rounded-xl p-5 min-h-[320px]">
+        <div class="text-sm text-on-surface leading-7 space-y-4">
+          <p>展信佳。</p>
+          <p>写这封信的时候，窗外下着小雨。我突然想起那年冬天，你穿着那件米白色的大衣，在楼下等我。你说："走吧，我送你回家。"</p>
+          <p>那时候我们都太年轻，不懂得珍惜。我总是嫌你啰嗦，嫌你管得太多。现在想想，那些"啰嗦"其实都是关心，那些"管束"都是怕我受伤。</p>
+          <p>分开三年了。听说你结婚了，新娘很漂亮。我应该替你高兴的，可为什么心里还是会酸酸的呢？</p>
+          <p>我不知道这封信该不该让你看到。也许，有些话不说出来，反而是最好的结局。</p>
+          <p>祝你幸福。</p>
+          <p class="text-right mt-6">小初</p>
+          <p class="text-right text-on-surface-variant">2026年5月15日</p>
+        </div>
+      </div>
+      
+      <!-- 信件图片展示区 -->
+      <div class="mt-4">
+        <p class="text-xs text-on-surface-variant mb-2">附图</p>
+        <div class="flex gap-2 overflow-x-auto">
+          <!-- 图片1 -->
+          <div class="w-28 h-28 flex-shrink-0 rounded-xl overflow-hidden bg-surface-container">
+            <img src="https://picsum.photos/seed/letter-memo1/200/200" alt="信件附图" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center text-on-surface-variant/30\'><i data-lucide=\'image\' class=\'w-8 h-8\'></i></div>'">
+          </div>
+          <!-- 图片2 -->
+          <div class="w-28 h-28 flex-shrink-0 rounded-xl overflow-hidden bg-surface-container">
+            <img src="https://picsum.photos/seed/letter-memo2/200/200" alt="信件附图" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center text-on-surface-variant/30\'><i data-lucide=\'image\' class=\'w-8 h-8\'></i></div>'">
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 功能操作区 -->
+    <div class="px-4 py-3 border-t border-outline-variant/10">
+      <p class="text-xs text-on-surface-variant mb-3">功能操作</p>
+      <div class="grid grid-cols-3 gap-3">
+        <!-- 视角切换按钮（核心付费功能） -->
+        <button id="btn-perspective" class="bg-surface rounded-xl p-3 flex flex-col items-center gap-2 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center">
+            <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
+          </div>
+          <span class="text-xs font-medium text-on-surface">视角切换</span>
+          <span class="text-[10px] text-primary">付费</span>
+        </button>
+        <!-- 释怀引导按钮 -->
+        <button id="btn-healing" class="bg-surface rounded-xl p-3 flex flex-col items-center gap-2 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-secondary"></i>
+          </div>
+          <span class="text-xs font-medium text-on-surface">释怀引导</span>
+        </button>
+        <!-- 继续书写按钮 -->
+        <button id="btn-edit" class="bg-surface rounded-xl p-3 flex flex-col items-center gap-2 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
+            <i data-lucide="pencil" class="w-5 h-5 text-on-surface-variant"></i>
+          </div>
+          <span class="text-xs font-medium text-on-surface">继续书写</span>
+        </button>
+      </div>
+    </div>
+    
+    <!-- 信件仪式区 -->
+    <div class="px-4 py-3 border-t border-outline-variant/10">
+      <p class="text-xs text-on-surface-variant mb-3">信件仪式</p>
+      <div class="space-y-3">
+        <!-- 封存按钮 -->
+        <button id="btn-seal" class="w-full bg-surface rounded-xl px-4 py-3 flex items-center gap-3 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">
+            <i data-lucide="lock" class="w-4 h-4 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 text-left">
+            <p class="text-sm font-medium text-on-surface">封存</p>
+            <p class="text-xs text-on-surface-variant">将信件标记为已封存，安心存放</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </button>
+        <!-- 烧掉按钮 -->
+        <button id="btn-burn" class="w-full bg-surface rounded-xl px-4 py-3 flex items-center gap-3 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-9 h-9 rounded-full bg-error/10 flex items-center justify-center">
+            <i data-lucide="flame" class="w-4 h-4 text-error"></i>
+          </div>
+          <div class="flex-1 text-left">
+            <p class="text-sm font-medium text-on-surface">烧掉</p>
+            <p class="text-xs text-on-surface-variant">删除这封信，完成一次告别仪式</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </button>
+        <!-- 分享到公开墙按钮 -->
+        <button id="btn-share" class="w-full bg-surface rounded-xl px-4 py-3 flex items-center gap-3 hover:bg-surface-container active:scale-[0.98] transition-all shadow-card">
+          <div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">
+            <i data-lucide="globe" class="w-4 h-4 text-on-surface-variant"></i>
+          </div>
+          <div class="flex-1 text-left">
+            <p class="text-sm font-medium text-on-surface">分享到公开墙</p>
+            <p class="text-xs text-on-surface-variant">匿名分享，让更多人读到你的信</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant/50"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- 底部留白 -->
+    <div class="h-6"></div>
+    
+    <!-- @main-content:end -->
+  </main>
+
+  <!-- 更多操作弹窗 -->
+  <div id="more-menu" class="fixed inset-0 bg-black/50 z-50 hidden" style="display: none;">
+    <div class="absolute bottom-0 left-0 right-0 bg-surface rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div class="w-10 h-1 bg-outline-variant/30 rounded-full mx-auto mb-4"></div>
+      <div class="space-y-2">
+        <button id="menu-edit" class="w-full bg-surface-container rounded-xl px-4 py-3.5 flex items-center gap-3 hover:bg-surface-container-high active:scale-[0.98] transition-all">
+          <i data-lucide="pencil" class="w-5 h-5 text-on-surface-variant"></i>
+          <span class="text-base font-medium text-on-surface">编辑信件</span>
+        </button>
+        <button id="menu-delete" class="w-full bg-surface-container rounded-xl px-4 py-3.5 flex items-center gap-3 hover:bg-surface-container-high active:scale-[0.98] transition-all">
+          <i data-lucide="trash-2" class="w-5 h-5 text-error"></i>
+          <span class="text-base font-medium text-error">删除信件</span>
+        </button>
+        <button id="menu-cancel" class="w-full bg-surface rounded-xl px-4 py-3.5 flex items-center justify-center gap-3 hover:bg-surface-container active:scale-[0.98] transition-all mt-2">
+          <span class="text-base font-medium text-on-surface-variant">取消</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认删除弹窗 -->
+  <div id="confirm-dialog" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-6" style="display: none;">
+    <div class="bg-surface rounded-2xl p-6 w-full max-w-sm shadow-dialog">
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="flame" class="w-6 h-6 text-error"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-on-surface">确定要烧掉这封信吗？</h3>
+        <p class="text-sm text-on-surface-variant mt-2">烧掉后将无法恢复，这是一个告别的仪式</p>
+      </div>
+      <div class="flex gap-3 mt-6">
+        <button id="confirm-cancel" class="flex-1 bg-surface-container text-on-surface py-3 rounded-xl text-base font-semibold hover:bg-surface-container-high active:scale-[0.98] transition-all">
+          再想想
+        </button>
+        <button id="confirm-burn" class="flex-1 bg-error text-white py-3 rounded-xl text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all">
+          烧掉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分享成功提示 -->
+  <div id="share-toast" class="fixed top-20 left-4 right-4 bg-success text-white rounded-xl px-4 py-3 text-center text-sm font-medium shadow-float transition-all opacity-0 pointer-events-none z-50">
+    已分享到公开墙
+  </div>
+
+  <script>lucide.createIcons();</script>
+  
+  <script>
+    // 导航辅助函数
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+    
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+    
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+    
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+    
+    $(function() {
+      // 返回按钮
+      $('#nav-back').on('click', function() {
+        navBack();
+      });
+      
+      // 更多操作按钮 - 显示更多菜单
+      $('#btn-more').on('click', function() {
+        $('#more-menu').fadeIn(200);
+      });
+      
+      // 更多菜单 - 取消
+      $('#menu-cancel').on('click', function() {
+        $('#more-menu').fadeOut(200);
+      });
+      
+      // 点击遮罩关闭更多菜单
+      $('#more-menu').on('click', function(e) {
+        if (e.target === this) {
+          $(this).fadeOut(200);
+        }
+      });
+      
+      // 更多菜单 - 编辑
+      $('#menu-edit').on('click', function() {
+        $('#more-menu').fadeOut(200);
+        navPush('write.html?edit=letter-1');
+      });
+      
+      // 更多菜单 - 删除
+      $('#menu-delete').on('click', function() {
+        $('#more-menu').fadeOut(200);
+        $('#confirm-dialog').fadeIn(200);
+      });
+      
+      // 视角切换按钮 - 核心付费功能
+      $('#btn-perspective').on('click', function() {
+        navPush('perspective.html?id=letter-1');
+      });
+      
+      // 释怀引导按钮
+      $('#btn-healing').on('click', function() {
+        navPush('healing.html?id=letter-1');
+      });
+      
+      // 继续书写按钮
+      $('#btn-edit').on('click', function() {
+        navPush('write.html?edit=letter-1');
+      });
+      
+      // 封存按钮
+      // 点击后应实现：
+      // 1. 显示封存动画（信纸折叠效果）
+      // 2. 更新信件状态为"已封存"
+      // 3. 显示封存成功提示
+      // 4. 返回信箱列表
+      $('#btn-seal').on('click', function() {
+        console.log('封存信件 - 需实现封存动画和状态更新');
+        alert('信件已封存，安心存放');
+      });
+      
+      // 烧掉按钮 - 显示确认弹窗
+      $('#btn-burn').on('click', function() {
+        $('#confirm-dialog').fadeIn(200);
+      });
+      
+      // 确认弹窗 - 取消
+      $('#confirm-cancel').on('click', function() {
+        $('#confirm-dialog').fadeOut(200);
+      });
+      
+      // 确认弹窗 - 烧掉
+      // 点击后应实现：
+      // 1. 播放烧信动画（火焰燃烧效果）
+      // 2. 删除信件数据
+      // 3. 返回信箱列表
+      $('#confirm-burn').on('click', function() {
+        console.log('烧掉信件 - 需实现烧信动画和数据删除');
+        $('#confirm-dialog').fadeOut(200);
+        alert('信件已烧掉，愿你能释怀');
+        navBack();
+      });
+      
+      // 分享到公开墙按钮
+      $('#btn-share').on('click', function() {
+        console.log('分享到公开墙 - 需实现匿名发布逻辑');
+        // 显示成功提示
+        const $toast = $('#share-toast');
+        $toast.css({ opacity: 1, pointerEvents: 'auto' });
+        setTimeout(function() {
+          $toast.css({ opacity: 0, pointerEvents: 'none' });
+        }, 2000);
+      });
+      
+      // 确认弹窗点击遮罩关闭
+      $('#confirm-dialog').on('click', function(e) {
+        if (e.target === this) {
+          $(this).fadeOut(200);
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>
